@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="A feel for every page of the Babylonian Talmud, drawn from what is on the page.">
+<style>:root{padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);box-sizing:border-box}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+</head>
+<body>
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Ta'am HaDaf</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;500;700&family=Instrument+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: one screen. A full-bleed canvas is the page's weather. Title on top, the page's
+   passages drawn top to bottom in the middle, the whole tractate as a right-to-left ribbon
+   at the bottom, and a reading key at the side (a sheet on phones). Single dark look by choice. */
+:root{
+  --ink:#0a0c13; --ink-2:#131724; --paper:#ece6d6; --paper-dim:#a39f90; --rule:rgba(236,230,214,.14);
+  --glint:#ffd166;
+  --display:"Frank Ruhl Libre","Times New Roman",serif;
+  --ui:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:dark;
+}
+html,body{height:100%}
+body{background:var(--ink);color:var(--paper);font-family:var(--ui);font-size:14px;line-height:1.45;overflow:hidden}
+*{box-sizing:border-box}
+canvas#sky{position:fixed;inset:0;width:100%;height:100%;z-index:0;display:block}
+.app{position:relative;z-index:1;height:100%;display:grid;grid-template-rows:auto 1fr auto;grid-template-columns:minmax(0,1fr);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:12px 10px;column-gap:28px}
+.head{display:flex;flex-direction:column;gap:2px;min-width:0}
+.where{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+#heTitle{font-family:var(--display);font-weight:500;font-size:clamp(2rem,6vw,3.1rem);line-height:1}
+#enTitle{color:var(--paper-dim);font-size:.82rem;letter-spacing:.06em;text-transform:uppercase}
+#feel{margin:6px 0 0;font-family:var(--display);font-size:clamp(1.02rem,2.6vw,1.3rem);max-width:38em;text-wrap:balance}
+#probe{margin:2px 0 0;min-height:1.45em;color:var(--paper-dim);font-size:.82rem}
+.stage{min-height:0;min-width:0;touch-action:pan-y;cursor:crosshair}
+.foot{display:flex;flex-direction:column;gap:8px;min-width:0}
+.tools{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.tools .mid{display:flex;gap:8px}
+button{font:inherit;color:var(--paper);background:rgba(19,23,36,.72);border:1px solid var(--rule);border-radius:3px;padding:7px 12px;cursor:pointer}
+button:hover{border-color:rgba(236,230,214,.4)}
+button:focus-visible,a:focus-visible{outline:2px solid var(--glint);outline-offset:2px}
+button[aria-pressed="true"]{border-color:var(--glint);color:var(--glint)}
+.ribbon{display:flex;align-items:flex-end;height:46px;gap:1px;direction:rtl;touch-action:none;user-select:none}
+.ribbon button{flex:1 1 0;min-width:0;padding:0;border:0;border-radius:0;background:none;height:100%;display:flex;align-items:flex-end;position:relative}
+.ribbon button i{display:block;width:100%;opacity:.72}
+.ribbon button.ch{margin-inline-start:4px}
+.ribbon button.on i{opacity:1;box-shadow:0 0 0 1.5px var(--paper)}
+.ribbon button.on::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:var(--paper)}
+.ribbonlabels{display:flex;justify-content:space-between;direction:rtl;color:var(--paper-dim);font-size:.72rem;letter-spacing:.05em}
+.key{display:none;min-width:0;overflow:auto;font-size:.86rem}
+.key.open{display:block;position:fixed;z-index:5;left:0;right:0;bottom:0;max-height:72%;background:rgba(10,12,19,.94);border-top:1px solid var(--rule);
+  padding:14px max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));backdrop-filter:blur(10px)}
+.key h2{font:600 .7rem var(--ui);letter-spacing:.12em;text-transform:uppercase;color:var(--paper-dim);margin:16px 0 6px}
+.key h2:first-of-type{margin-top:0}
+.key p{margin:0 0 4px}
+.opens{font-family:var(--display);font-size:1.35rem;line-height:1.35;direction:rtl;text-align:right}
+.row{display:grid;grid-template-columns:14px 1fr auto;gap:8px;align-items:center;padding:2px 0}
+.row .chip{width:12px;height:12px}
+.row .n{color:var(--paper-dim);font-variant-numeric:tabular-nums}
+.row .he{font-family:var(--display);color:var(--paper-dim);margin-inline-start:6px}
+.row svg{width:14px;height:12px;stroke:var(--paper);fill:none;stroke-width:1.4}
+.bar{grid-column:2/4;height:2px;background:var(--rule)}
+.bar b{display:block;height:100%}
+.dim{color:var(--paper-dim)}
+.key a{color:var(--paper);text-underline-offset:3px}
+.closekey{float:right;margin:0 0 6px 12px}
+.star{display:inline-block;width:.6em;height:.6em;transform:rotate(45deg);margin-inline-end:5px}
+@media (min-width:900px){
+  .app{grid-template-columns:minmax(0,1fr) 320px;padding-block:20px 14px}
+  .head{grid-column:1}.stage{grid-column:1}.foot{grid-column:1/3;grid-row:3}
+  .key,.key.open{display:block;position:static;grid-column:2;grid-row:1/3;max-height:none;background:rgba(10,12,19,.55);border:0;border-inline-start:1px solid var(--rule);padding:4px 0 0 22px;backdrop-filter:none}
+  #keyBtn,.closekey{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<canvas id="sky" aria-hidden="true"></canvas>
+<div class="app">
+  <header class="head">
+    <div class="where"><span id="heTitle" lang="he" dir="rtl">ברכות</span><span id="enTitle">Berakhot</span></div>
+    <p id="feel">Reading the tractate…</p>
+    <p id="probe">Point at any stroke to see which passage it is.</p>
+  </header>
+  <main class="stage" id="stage" aria-label="The page, drawn passage by passage"></main>
+  <aside class="key" id="key" aria-label="What is on this page"></aside>
+  <footer class="foot">
+    <div class="tools">
+      <button id="next" aria-label="Next page">&larr; <span lang="he" id="nextL"></span></button>
+      <div class="mid">
+        <button id="keyBtn" aria-expanded="false">Why this feel</button>
+        <button id="sound" aria-pressed="false">Sound</button>
+      </div>
+      <button id="prev" aria-label="Previous page"><span lang="he" id="prevL"></span> &rarr;</button>
+    </div>
+    <div class="ribbon" id="ribbon" role="group" aria-label="Every page of the tractate, right to left"></div>
+    <div class="ribbonlabels"><span id="rl1"></span><span id="rl2">drag across the tractate</span><span id="rl3"></span></div>
+  </footer>
+</div>
+
+<script>
+/* ---------- the vocabulary: every colour and every stroke stands for something measured ---------- */
+const MOTIF={
+  night:{c:'#4f63f5',en:'night',he:'לילה'}, dawn:{c:'#ffd166',en:'light and morning',he:'אור'},
+  shema:{c:'#45aaf7',en:'Shema',he:'שמע'}, prayer:{c:'#cdd3ff',en:'prayer',he:'תפילה'},
+  bread:{c:'#cfa26b',en:'bread and eating',he:'פת'}, wine:{c:'#b5347e',en:'wine and the cup',he:'יין'},
+  growth:{c:'#7bc66a',en:'fruit and growing things',he:'פרי'}, water:{c:'#2fc7bd',en:'water',he:'מים'},
+  fire:{c:'#ff8a2a',en:'fire and wonders',he:'אש'}, death:{c:'#aaa69b',en:'death',he:'מוות'},
+  dream:{c:'#e07bff',en:'dreams',he:'חלום'}, temple:{c:'#e03a3a',en:'Temple and purity',he:'מקדש'},
+  torah:{c:'#f1e6c8',en:'Torah study',he:'תורה'}, body:{c:'#c9795a',en:'the body',he:'גוף'},
+  pain:{c:'#9a4f55',en:'suffering and anger',he:'יסורים'}, crown:{c:'#7d45c9',en:'kingship and honor',he:'מלכות'},
+  heaven:{c:'#9fe8ff',en:'heaven and spirits',he:'שמים'}, home:{c:'#f29e8e',en:'household',he:'בית'}
+};
+const MKEYS=Object.keys(MOTIF);
+const KIND={
+  Q:{en:'Argument',draw:'sharp zigzags',lead:'Argument cuts across it',tail:'cut by argument',g:'M1 9 L4 3 L7 9 L10 3 L13 9'},
+  L:{en:'Law',draw:'ruled lines',lead:'Law rules it in straight lines',tail:'ruled with law',g:'M1 3 H13 M1 6 H13 M1 9 H13'},
+  S:{en:'Story',draw:'a winding path with a traveller',lead:'A story winds through it',tail:'with a story winding through',g:'M1 8 C4 0 7 12 13 4'},
+  A:{en:'Lore',draw:'rising motes',lead:'Lore rises through it',tail:'with lore rising',g:'M3 9 v.1 M7 5 v.1 M11 8 v.1 M5 2 v.1 M10 3 v.1'},
+  M:{en:'Mishnah',draw:'a still slab',lead:'It rests on Mishnah',tail:'set on a slab of Mishnah',g:'M1 3 H13 V9 H1 Z'}
+};
+const STAR={T:['#ffe9a8','Torah'],N:['#bfe0ff','Prophets'],K:['#ffc4d6','Writings']};
+const NEUTRAL='#b9b5a8';
+
+const $=id=>document.getElementById(id);
+const cv=$('sky'),ctx=cv.getContext('2d'),stage=$('stage');
+let T=null,D=null,cur=0,P=[],geo=[],extra=[],ghost=[],B=null,W=0,H=0,dpr=1,born=0,hot=-1,wordPx=0;
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const TAU=Math.PI*2,INK='#0a0c13';
+
+function hash(a,b,c){let h=(Math.imul(a|0,374761393)+Math.imul(b|0,668265263)+Math.imul(c|0,1274126177))|0;h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296}
+function rgba(hex,a){const n=parseInt(hex.slice(1),16);return`rgba(${n>>16},${n>>8&255},${n&255},${a})`}
+function mix(h1,h2,t){const a=parseInt(h1.slice(1),16),b=parseInt(h2.slice(1),16),f=s=>Math.round((a>>s&255)*(1-t)+(b>>s&255)*t);return`rgb(${f(16)},${f(8)},${f(0)})`}
+function heNum(n){const o=['','א','ב','ג','ד','ה','ו','ז','ח','ט'],t=['','י','כ','ל','מ','נ','ס','ע','פ','צ'];
+  if(n%100===15)return'ט״ו';if(n%100===16)return'ט״ז';const s=t[Math.floor(n/10)%10]+o[n%10];return s.length>1?s.slice(0,-1)+'״'+s.slice(-1):s+'׳'}
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+
+/* ---------- geometry helpers ---------- */
+function arc(cx,cy,r,a0,a1,rx=1){const n=Math.max(5,Math.ceil(Math.abs(a1-a0)*r/6)),o=[];for(let i=0;i<=n;i++){const a=a0+(a1-a0)*i/n;o.push([cx+Math.cos(a)*r*rx,cy+Math.sin(a)*r])}return o}
+function mkAlong(m){const c=[0];for(let i=1;i<m.length;i++)c.push(c[i-1]+Math.hypot(m[i][0]-m[i-1][0],m[i][1]-m[i-1][1]));const L=c[c.length-1];
+  const at=s=>{let i=1;while(i<c.length-1&&c[i]<s)i++;const u=(s-c[i-1])/((c[i]-c[i-1])||1);return[m[i-1][0]+(m[i][0]-m[i-1][0])*u,m[i-1][1]+(m[i][1]-m[i-1][1])*u]};
+  return(f0,f1)=>{const s0=f0*L,s1=f1*L,o=[at(s0)];for(let i=1;i<c.length-1;i++)if(c[i]>s0&&c[i]<s1)o.push(m[i]);o.push(at(s1));return o}}
+function fit(N,x,y,w,h){const xs=N.map(n=>n[0]),ys=N.map(n=>n[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+  return N.map(n=>[x+w*(n[0]-x0)/((x1-x0)||1),y+h*(n[1]-y0)/((y1-y0)||1)])}
+function resample(pts,closed,step){
+  if(closed)pts=pts.concat([pts[0]]);
+  const xs=[pts[0][0]],ys=[pts[0][1]];let px=pts[0][0],py=pts[0][1],carry=0;
+  for(let i=1;i<pts.length;i++){const qx=pts[i][0],qy=pts[i][1],dx=qx-px,dy=qy-py,d=Math.hypot(dx,dy);if(d<1e-6)continue;
+    let q=step-carry;while(q<=d){xs.push(px+dx*q/d);ys.push(py+dy*q/d);q+=step}carry=d-(q-step);px=qx;py=qy}
+  const l=pts[pts.length-1];if(!closed&&Math.hypot(xs[xs.length-1]-l[0],ys[ys.length-1]-l[1])>1.5){xs.push(l[0]);ys.push(l[1])}
+  const n=xs.length,nx=new Array(n),ny=new Array(n);
+  for(let k=0;k<n;k++){const a=closed?(k-1+n)%n:Math.max(0,k-1),b=closed?(k+1)%n:Math.min(n-1,k+1),tx=xs[b]-xs[a],ty=ys[b]-ys[a],m=Math.hypot(tx,ty)||1;nx[k]=-ty/m;ny[k]=tx/m}
+  return{x:xs,y:ys,nx,ny,n,closed};
+}
+
+/* ---------- forms: the page's leading theme decides what its passages become ----------
+   Each returns one or more polylines per passage (in reading order) plus fixed scenery.   */
+const FORMS={
+  night(P,B,d){let x=0,y=0,a=hash(d,1,20)*TAU;const N=[[0,0]];
+    P.forEach((p,i)=>{a+=(hash(d,i,21)-.5)*2.5;x+=Math.cos(a)*(.3+p.L);y+=Math.sin(a)*(.3+p.L);N.push([x,y])});
+    const F=fit(N,B.x+B.w*.05,B.y+B.h*.2,B.w*.9,B.h*.76),r=B.R*.2,mx=B.x+B.w*.2,my=B.y+B.h*.1,c=r*.6,ph=Math.acos(c/(2*r));
+    return{parts:P.map((p,i)=>[[F[i],F[i+1]]]),extra:[{pts:arc(mx,my,r,ph,TAU-ph).concat(arc(mx+c,my,r,Math.PI+ph,Math.PI-ph)),fill:.7},...F.map(n=>({pts:arc(n[0],n[1],2.2,0,TAU),fill:.9}))]}},
+  dawn(P,B){const cx=B.cx,cy=B.y+B.h*.98,r0=Math.min(B.w,B.h)*.15,ax=B.w*.5,ay=B.h*.95;
+    return{parts:P.map(p=>{const a=-Math.PI*(.03+.94*p.fm),ca=Math.cos(a),sa=Math.sin(a),rm=1/Math.hypot(ca/ax,sa/ay),r1=r0+10+(rm-r0-10)*p.L;return[[[cx+ca*(r0+10),cy+sa*(r0+10)],[cx+ca*r1,cy+sa*r1]]]}),
+      extra:[{pts:arc(cx,cy,r0,-Math.PI,0),fill:.75}]}},
+  shema(P,B){const al=mkAlong(arc(B.cx,B.cy,B.R*.84,-Math.PI/2,-Math.PI/2-TAU));
+    return{parts:P.map(p=>[al(p.g0,p.g1)]),extra:[{pts:arc(B.cx,B.cy,3,0,TAU),fill:.9}]}},
+  prayer(P,B){const n=P.length;return{parts:P.map((p,i)=>{const x=B.x+B.w*(1-(i+.5)/n),yb=B.y+B.h;return[[[x,yb],[x+(B.cx-x)*.3*p.L,yb-B.h*.97*p.L]]]}),extra:[]}},
+  bread(P,B){const r=B.R*.92;return{parts:P.map(p=>{const a=-Math.PI/2-TAU*p.fm,ca=Math.cos(a),sa=Math.sin(a),q=1-.88*p.L;return[[[B.cx+ca*r*.96,B.cy+sa*r*.96],[B.cx+ca*r*q,B.cy+sa*r*q]]]}),
+    extra:[{pts:arc(B.cx,B.cy,r,0,TAU),w:2.5}]}},
+  wine(P,B){const n=P.length,rx=Math.min(B.w*.45,B.h*.5),top=B.y+B.h*.05,bh=B.h*.62,cx=B.cx,foot=B.y+B.h*.95;
+    return{parts:P.map((p,i)=>{const y=top+bh*.97*(1-(i+.5)/n),hw=rx*Math.sqrt(Math.max(0,1-((y-top)/bh)**2))*.94,o=[];
+        for(let k=0;k<=24;k++){const u=k/24;o.push([cx+hw-2*hw*u,y+Math.sin(u*TAU*2+i)*1.6*(.4+p.L)])}return[o]}),
+      extra:[{pts:arc(cx,top,bh,0,Math.PI,rx/bh),w:2.5},{pts:[[cx-rx,top],[cx+rx,top]],w:1.5},{pts:[[cx,top+bh],[cx,foot]],w:2.5},{pts:[[cx-rx*.5,foot],[cx+rx*.5,foot]],w:2.5}]}},
+  growth(P,B,d){const yb=B.y+B.h,Ht=B.h*.95,tr=u=>[B.cx+Math.sin(u*3+d)*B.w*.03,yb-Ht*u],reach=Math.min(B.w*.48,B.h*.55);
+    return{parts:P.map((p,i)=>{const u=.12+.84*p.f0,s=i%2?-1:1,q0=tr(u),len=reach*p.L*(1-.4*u),a=.5+.55*hash(d,i,22),o=[];
+        for(let k=0;k<=10;k++){const q=k/10;o.push([q0[0]+s*Math.sin(a)*len*q,q0[1]-Math.cos(a)*len*q-len*.2*q*q])}return[o]}),
+      extra:[{pts:Array.from({length:21},(_,k)=>tr(k/20)),w:4}]}},
+  water(P,B,d){const n=P.length;return{parts:P.map((p,i)=>{const y=B.y+B.h*(.08+.9*Math.pow((i+.5)/n,1.4)),len=B.w*(.22+.78*p.L),x1=B.x+B.w-(B.w-len)*hash(d,i,23),amp=2+6*(i/n),o=[];
+      for(let k=0;k<=40;k++){const u=k/40;o.push([x1-len*u,y+Math.sin(u*len*.045+i*1.3)*amp])}return[o]}),extra:[]}},
+  fire(P,B,d){let x=0,y=0;const N=[[0,0]];P.forEach((p,i)=>{const a=(.3+.8*hash(d,i,24))*(i%2?1:-1);x+=Math.sin(a)*(.25+p.L);y+=Math.cos(a)*(.25+p.L);N.push([x,y])});
+    const F=fit(N,B.cx-B.w*.3,B.y+B.h*.02,B.w*.6,B.h*.96),ex=[];
+    for(let i=2;i<F.length-1;i+=3){const s=i%2?1:-1,l=B.R*(.18+.25*hash(d,i,26));ex.push({pts:[F[i],[F[i][0]+s*l,F[i][1]+l*.55],[F[i][0]+s*l*1.25,F[i][1]+l*1.3]],w:1.2})}
+    return{parts:P.map((p,i)=>[[F[i],F[i+1]]]),extra:ex}},
+  death(P,B){const n=P.length,rows=n>18?2:1,per=Math.ceil(n/rows),slot=B.w/per,w=Math.min(slot*.76,64),ex=[];
+    for(let r=0;r<rows;r++){const yb=B.y+B.h*(rows===2?(r?.97:.48):.94);ex.push({pts:[[B.x,yb],[B.x+B.w,yb]],w:1.5})}
+    return{closed:true,parts:P.map((p,i)=>{const r=Math.floor(i/per),j=i%per,yb=B.y+B.h*(rows===2?(r?.97:.48):.94),x=B.x+B.w-slot*(j+.5),h=Math.max(w*.9,B.h*(rows===2?.42:.8)*p.L);
+      return[[[x+w/2,yb],[x+w/2,yb-h+w/2],...arc(x,yb-h+w/2,w/2,0,-Math.PI),[x-w/2,yb]]]}),extra:ex}},
+  dream(P,B,d){const tot=P.reduce((a,p)=>a+p.w,0),k=Math.sqrt(B.w*B.h*.5/(Math.PI*tot)),C=[];
+    P.forEach((p,i)=>{const r=Math.max(4,k*Math.sqrt(p.w));let best=null,bs=1e9;
+      for(let t=0;t<40;t++){const x=B.x+r+Math.max(0,B.w-2*r)*hash(d,i,100+t),y=B.y+r+Math.max(0,B.h-2*r)*hash(d,i,200+t);let ov=0;for(const c of C){const dd=Math.hypot(c[0]-x,c[1]-y)-c[2]-r;if(dd<0)ov-=dd}if(ov<bs){bs=ov;best=[x,y,r];if(ov===0)break}}C.push(best)});
+    return{closed:true,parts:C.map(c=>[arc(c[0],c[1],c[2],0,TAU).slice(0,-1)]),extra:[]}},
+  temple(P,B){const sw=B.w*.94,sh=Math.min(B.h*.94,sw*1.25),turns=Math.max(3,Math.min(8,Math.round(Math.min(sw,sh)/52))),pitch=Math.min(sw,sh)/(2*turns+1);
+    let x0=B.cx-sw/2,y0=B.cy-sh/2,x1=B.cx+sw/2,y1=B.cy+sh/2;const m=[[x1,y0]];
+    for(let k=0;k<turns;k++){m.push([x0,y0],[x0,y1],[x1,y1]);y0+=pitch;m.push([x1,y0]);x0+=pitch;x1-=pitch;y1-=pitch}
+    const al=mkAlong(m);return{parts:P.map(p=>[al(p.g0,p.g1)]),extra:[]}},
+  torah(P,B){const lines=Math.max(8,Math.min(24,Math.round(B.h*.86/18))),x1=B.x+B.w*.88,x0=B.x+B.w*.12,lw=x1-x0,top=B.y+B.h*.07,lh=B.h*.86/lines;
+    return{parts:P.map(p=>{const a=p.g0*lines,b=p.g1*lines,o=[];
+        for(let l=Math.floor(a);l<=Math.min(lines-1,Math.floor(b-1e-9));l++){const u0=Math.max(a,l)-l,u1=Math.min(b,l+1)-l;if(u1-u0<.01)continue;const y=top+lh*(l+.5);o.push([[x1-lw*u0,y],[x1-lw*u1,y]])}
+        return o.length?o:[[[x1,top],[x1-3,top]]]}),
+      extra:[{pts:[[x1+14,B.y+B.h*.01],[x1+14,B.y+B.h*.99]],w:5},{pts:[[x0-14,B.y+B.h*.01],[x0-14,B.y+B.h*.99]],w:5}]}},
+  body(P,B){const R=B.R*.94,turns=Math.max(3.5,Math.min(7,R/24)),m=[],K=Math.round(turns*70);
+    for(let k=0;k<=K;k++){const a=k/70*TAU-1.2,r=5+(R-5)*k/K;m.push([B.cx+Math.cos(a)*r*.86,B.cy+Math.sin(a)*r])}
+    const al=mkAlong(m);return{parts:P.map(p=>[al(p.g0,p.g1)]),extra:[]}},
+  pain(P,B,d){const cx=B.cx+B.w*.07,cy=B.cy-B.h*.05,sx=B.w/(2*B.R),sy=B.h/(2*B.R);
+    return{parts:P.map((p,i)=>{let a=TAU*hash(d,i,25),x=Math.cos(a)*5,y=Math.sin(a)*5;const o=[[cx+x,cy+y]],len=B.R*1.02*p.L;
+      for(let k=0;k<5;k++){a+=(hash(d,i,30+k)-.5)*1.15;x+=Math.cos(a)*len/5;y+=Math.sin(a)*len/5;o.push([cx+x*Math.min(sx,1.5),cy+y*Math.min(sy,1.5)])}return[o]}),
+      extra:[{pts:arc(cx,cy,4,0,TAU),fill:.9}]}},
+  crown(P,B){const yb=B.y+B.h*.8,x1=B.x+B.w*.97,wd=B.w*.94,base=u=>yb+Math.sin(u*Math.PI)*B.h*.05,band=o=>Array.from({length:25},(_,k)=>[x1-wd*k/24,base(k/24)+o]);
+    return{parts:P.map(p=>[[[x1-wd*p.g0,base(p.g0)],[x1-wd*p.fm,base(p.fm)-B.h*.7*p.L],[x1-wd*p.g1,base(p.g1)]]]),extra:[{pts:band(9),w:2},{pts:band(24),w:3.5}]}},
+  heaven(P,B){const n=P.length,cx=B.cx,cy=B.y+B.h*.99,ry=B.h*.96,rx=B.w*.49;
+    return{parts:P.map((p,i)=>{const q=.1+.9*(1-(i+.5)/n),sp=Math.PI*(.2+.8*p.L)*.96,o=[];
+      for(let k=0;k<=36;k++){const a=-Math.PI/2+sp/2-sp*k/36;o.push([cx+Math.cos(a)*rx*q,cy+Math.sin(a)*ry*q])}return[o]}),extra:[]}},
+  home(P,B){const w=Math.min(B.w*.66,B.h*.52),xR=B.cx+w/2,xL=B.cx-w/2,yb=B.y+B.h*.96,ys=B.y+B.h*.06+w/2,i2=w*.3;
+    const al=mkAlong([[xR,yb],[xR,ys],...arc(B.cx,ys,w/2,0,-Math.PI),[xL,yb]]);
+    return{parts:P.map(p=>[al(p.g0,p.g1)]),extra:[{pts:[[B.x+B.w*.04,yb+2],[B.x+B.w*.96,yb+2]],w:2},{pts:[[xR-i2,yb],[xR-i2,ys],...arc(B.cx,ys,w/2-i2,0,-Math.PI),[xL+i2,yb]],w:1},{pts:[[xR+9,ys+(yb-ys)*.28],[xR+14,ys+(yb-ys)*.28+24]],w:3.5}]}}
+};
+const FORMNAME={night:'a constellation under a moon',dawn:'rays of a rising sun',shema:'a single ring',prayer:'beams rising',bread:'a round loaf, sliced',
+  wine:'a cup filling',growth:'the branches of a tree',water:'waves',fire:'a bolt of lightning',death:'standing stones',dream:'drifting bubbles',
+  temple:'courts within courts',torah:'the lines of a scroll',body:'a fingerprint',pain:'cracks spreading from a blow',crown:'the points of a crown',
+  heaven:'firmaments, one above another',home:'a doorway'};
+
+/* ---------- words for the feel ---------- */
+function kindsOf(d){return Object.entries(d.mix).sort((a,b)=>b[1]-a[1])}
+function feelLine(d){
+  const m=d.pal.slice(0,2).map(p=>MOTIF[p[0]].en),k=kindsOf(d);
+  const f=d.form,lead=d.pal[0][0],other=f!==lead?MOTIF[f].en:m[1];
+  let s=`${cap(m[0])}, with ${other}, drawn as ${FORMNAME[f]}. ${KIND[k[0][0]].lead}`;
+  if(k[1][1]>.2)s+=', '+KIND[k[1][0]].tail;
+  s+='. ';
+  if(d.lum>.85)s+='Thick with verses.';else if(d.lum<.12)s+='Almost no scripture.';
+  return s;
+}
+
+/* ---------- layout ---------- */
+function layout(){
+  dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;
+  if(!D)return;
+  const r=stage.getBoundingClientRect(),w=Math.min(r.width,820),h=Math.max(80,r.height-20);
+  B={x:r.left+(r.width-w)/2,y:r.top+10,w,h,cx:r.left+r.width/2,cy:r.top+10+h/2,R:Math.min(w,h)/2};
+  const maxW=Math.max(...D.segs.map(s=>s[1]));let acc=0;
+  P=D.segs.map((s,i)=>{const f0=acc/D.w;acc+=s[1];const f1=acc/D.w,g=Math.min(.006,(f1-f0)*.2);
+    return{i,side:s[0],w:s[1],k:s[2],m:s[3],v:s[4],col:s[3]?MOTIF[s[3]].c:MOTIF[D.form].c,plain:!s[3],L:.16+.84*Math.sqrt(s[1]/maxW),f0,f1,fm:(f0+f1)/2,g0:f0+g,g1:f1-g}});
+  const f=FORMS[D.form](P,B,D.d);
+  geo=f.parts.map(polys=>polys.map(pl=>resample(pl,!!f.closed,7)));extra=f.extra||[];
+  ghost=D.echo!==D.form?FORMS[D.echo](P,B,D.d).parts.flat():[];
+  ctx.font='700 100px "Frank Ruhl Libre",serif';const mw=ctx.measureText(D.hw[0]||'').width||100;
+  wordPx=Math.min(100*B.w*.94/mw,B.h*.34);
+}
+
+/* ---------- drawing ---------- */
+function poly(pts){ctx.beginPath();for(let k=0;k<pts.length;k++)k?ctx.lineTo(pts[k][0],pts[k][1]):ctx.moveTo(pts[k][0],pts[k][1])}
+function strand(g,p,t,seed,pi){
+  const n=g.n,col=p.col,AG=D.ag,sp=.3+1.2*AG,lw=.9+.7*D.grain,on=p.i===hot,a=on?1:p.plain?.6:.95;
+  const path=off=>{ctx.beginPath();for(let k=0;k<n;k++){const o=off(k),x=g.x[k]+g.nx[k]*o,y=g.y[k]+g.ny[k]*o;k?ctx.lineTo(x,y):ctx.moveTo(x,y)}if(g.closed)ctx.closePath()};
+  ctx.lineJoin='round';
+  if(g.closed||on){path(()=>0);if(g.closed){ctx.fillStyle=rgba(col,on?.26:.11);ctx.fill()}if(on){ctx.strokeStyle='rgba(255,255,255,.28)';ctx.lineWidth=9;ctx.stroke()}}
+  if(p.k==='M'){path(()=>0);ctx.strokeStyle=rgba(col,.5);ctx.lineWidth=6.5*lw;ctx.stroke();ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=1.2;ctx.stroke()}
+  else if(p.k==='Q'){const A=2.2+6.5*AG;ctx.lineJoin='miter';
+    path(k=>(!g.closed&&(k===0||k===n-1))?0:((k&1)?1:-1)*A*(.4+.6*hash(seed,k,pi))*(.75+.25*Math.sin(t*2.4*sp+k*1.7)));
+    ctx.strokeStyle=rgba(col,a);ctx.lineWidth=1.3*lw;ctx.stroke()}
+  else if(p.k==='L'){path(()=>0);ctx.setLineDash([13,5]);ctx.lineDashOffset=-t*9*sp;ctx.strokeStyle=rgba(col,a);ctx.lineWidth=1.5*lw;ctx.stroke();
+    path(()=>3.8);ctx.strokeStyle=rgba(col,.4);ctx.lineWidth=1;ctx.stroke();ctx.setLineDash([])}
+  else if(p.k==='S'){path(k=>4.8*Math.sin(k*.5-t*1.4)*(g.closed?.6:Math.sin(Math.PI*k/((n-1)||1))));ctx.strokeStyle=rgba(col,a);ctx.lineWidth=2.3*lw;ctx.stroke();
+    const kb=Math.floor((t*5+hash(seed,1,pi)*n)%n);ctx.fillStyle='rgba(255,246,220,.95)';ctx.beginPath();ctx.arc(g.x[kb],g.y[kb],2.8,0,7);ctx.fill();
+    ctx.fillStyle=rgba(col,.35);ctx.beginPath();ctx.arc(g.x[kb],g.y[kb],7.5,0,7);ctx.fill()}
+  else{path(()=>0);ctx.strokeStyle=rgba(col,.22);ctx.lineWidth=1;ctx.stroke();
+    for(let k=0;k<n;k++){const o=5.5*Math.sin(t*.7+k*2.1+seed),al=.3+.65*(.5+.5*Math.sin(t*1.1+k*1.3+pi));
+      ctx.fillStyle=rgba(col,al);ctx.beginPath();ctx.arc(g.x[k]+g.nx[k]*o,g.y[k]+g.ny[k]*o,(.9+1.7*hash(seed,k,7))*lw,0,7);ctx.fill()}}
+}
+function frame(ms){
+  const t=still?7:ms/1000;
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
+  if(!D||!B){ctx.fillStyle=INK;ctx.fillRect(0,0,W,H);if(!still)requestAnimationFrame(frame);return}
+  const C1=MOTIF[D.pal[0][0]].c,C2=MOTIF[D.form===D.pal[0][0]?(D.pal[1]||D.pal[0])[0]:D.form].c,CF=MOTIF[D.form].c,CE=MOTIF[D.echo].c,fade=still?1:Math.min(1,(ms-born)/700);
+  // the wash: the page's two leading themes, top to bottom
+  const wg=ctx.createLinearGradient(0,0,0,H);wg.addColorStop(0,mix(C1,INK,.72));wg.addColorStop(.6,mix(C1,INK,.86));wg.addColorStop(1,mix(C2,INK,.8));
+  ctx.fillStyle=wg;ctx.fillRect(0,0,W,H);
+  ctx.globalCompositeOperation='lighter';
+  D.pal.forEach((p,i)=>{const c=MOTIF[p[0]].c,wt=p[1],x=W*(.15+.7*hash(D.d,i,1))+Math.sin(t*.05+i*2)*W*.05,y=H*(.12+.6*hash(D.d,i,2))+Math.cos(t*.04+i)*H*.04;
+    const rad=Math.max(W,H)*(.25+.55*wt),g=ctx.createRadialGradient(x,y,0,x,y,rad);g.addColorStop(0,rgba(c,.3*Math.sqrt(wt)*fade));g.addColorStop(1,rgba(c,0));ctx.fillStyle=g;ctx.fillRect(0,0,W,H)});
+  ctx.globalAlpha=fade;
+  // the page's own word
+  if(D.hw[0]){ctx.globalCompositeOperation='source-over';ctx.font=`700 ${wordPx}px "Frank Ruhl Libre",serif`;ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.direction='rtl';
+    ctx.fillStyle='rgba(236,230,214,.17)';ctx.fillText(D.hw[0],B.cx,B.y+B.h-wordPx*.22)}
+  // the second theme's form, as a faint echo behind
+  ctx.globalCompositeOperation='lighter';ctx.save();ctx.translate(B.cx,B.cy);ctx.scale(1.16,1.16);ctx.translate(-B.cx,-B.cy);
+  ctx.strokeStyle=rgba(CE,.2);ctx.lineWidth=1;ctx.lineJoin='round';for(const pl of ghost){poly(pl);ctx.stroke()}ctx.restore();
+  // fixed scenery of the leading form
+  ctx.lineCap='round';
+  for(const e of extra){poly(e.pts);if(e.fill){ctx.fillStyle=rgba(CF,e.fill);ctx.fill()}else{ctx.strokeStyle=rgba(CF,.55);ctx.lineWidth=e.w||1.2;ctx.stroke()}}
+  // the passages
+  for(let i=0;i<P.length;i++){const p=P[i],seed=D.d*131+i;
+    geo[i].forEach((g,pi)=>strand(g,p,t,seed,pi));
+    // every verse quoted is a star on its passage
+    for(let s=0;s<p.v.length;s++){const g=geo[i][Math.floor(hash(seed,s,13)*geo[i].length)],k=Math.floor(hash(seed,s,8)*g.n),o=(hash(seed,s,9)-.5)*22;
+      const c=STAR[p.v[s]][0],x=g.x[k]+g.nx[k]*o,y=g.y[k]+g.ny[k]*o,z=3+3.4*D.lum+1.5*hash(seed,s,10),tw=.55+.45*Math.sin(t*(1.1+hash(seed,s,11))+hash(seed,s,12)*6.3);
+      ctx.strokeStyle=rgba(c,tw);ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x-z,y);ctx.lineTo(x+z,y);ctx.moveTo(x,y-z);ctx.lineTo(x,y+z);ctx.stroke();
+      ctx.fillStyle=rgba(c,tw);ctx.beginPath();ctx.arc(x,y,1.3,0,7);ctx.fill();ctx.fillStyle=rgba(c,.13*tw);ctx.beginPath();ctx.arc(x,y,z*1.7,0,7);ctx.fill()}
+  }
+  if(!still)requestAnimationFrame(frame);
+}
+
+/* ---------- the key: why the page looks this way ---------- */
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function renderKey(){
+  const d=D,max=Math.max(...d.pal.map(p=>p[1]));
+  const vs={T:0,N:0,K:0};d.segs.forEach(s=>{for(const c of s[4])vs[c]++});
+  const lean=d.west>d.east*1.25?'The current runs west, toward the Land of Israel.':d.east>d.west*1.25?'The current runs east, toward Babylonia.':'The current barely moves; the two academies are balanced.';
+  let h=`<button class="closekey" id="closeKey">Close</button>
+  <h2>The page opens</h2><p class="opens" lang="he">${esc(d.open)}…</p>
+  <h2>Shape</h2><p>${d.form===d.pal[0][0]?`${cap(MOTIF[d.form].en)} leads this page, so its ${d.segs.length} passages are drawn as ${FORMNAME[d.form]}, in reading order.`:`${cap(MOTIF[d.pal[0][0]].en)} leads this page, as it does its neighbours. What sets this one apart is ${MOTIF[d.form].en}, so its ${d.segs.length} passages are drawn as ${FORMNAME[d.form]}, in reading order.`}${d.echo!==d.form?` The faint echo behind is ${MOTIF[d.echo].en}.`:''}</p>
+  <h2>The word behind the picture</h2><p class="opens" lang="he" style="font-size:1.15rem">${esc(d.hw.join(' · '))}</p><p class="dim">The words this page uses far more than any other page.</p>
+  <h2>Colours: what this page talks about more than the rest of the tractate</h2>`;
+  d.pal.forEach(p=>{const m=MOTIF[p[0]];h+=`<div class="row"><span class="chip" style="background:${m.c}"></span><span>${cap(m.en)}<span class="he" lang="he">${m.he}</span></span><span class="n">${p[2]} mentions</span><span class="bar"><b style="width:${Math.round(p[1]/max*100)}%;background:${m.c}"></b></span></div>`});
+  h+=`<h2>Strokes: how it talks</h2>`;
+  kindsOf(d).forEach(([k,v])=>{if(v<.005)return;h+=`<div class="row"><svg viewBox="0 0 14 12" aria-hidden="true"><path d="${KIND[k].g}" stroke-linecap="round"/></svg><span>${KIND[k].en} <span class="dim">· ${KIND[k].draw}</span></span><span class="n">${Math.round(v*100)}%</span></div>`});
+  const nv=d.verses.length;
+  h+=`<h2>Stars: Scripture quoted</h2><p>${nv?`${nv} verse${nv>1?'s':''}. `+Object.entries(vs).filter(e=>e[1]).map(([k,n])=>`<span class="star" style="background:${STAR[k][0]}"></span>${n} ${STAR[k][1]}`).join(' &nbsp; '):'None on this page.'}</p>`;
+  if(nv)h+=`<p class="dim">${esc(d.verses.slice(0,6).join(' · '))}${nv>6?' …':''}</p>`;
+  h+=`<h2>Wind: who is speaking</h2><p>${d.west} mentions of sages of the Land of Israel, ${d.east} of Babylonia. ${lean}</p>`;
+  if(d.sages.length)h+=`<p class="dim">${esc(d.sages.join(' · '))}</p>`;
+  h+=`<h2>The same, in translation</h2><p>${esc(d.words.join(' · '))}</p>
+  <h2>Size</h2><p>${d.w.toLocaleString()} words in ${d.segs.length} passages. Each stroke is one passage, as long as it is wordy; restless pages are drawn rougher and faster. With sound on, each colour holds its own note.</p>
+  <p style="margin-top:14px"><a href="https://www.sefaria.org/${T.name}.${d.d}a" target="_blank" rel="noopener">Read ${T.name} ${d.d}a on Sefaria</a></p>
+  <p class="dim" style="margin-top:10px;font-size:.76rem">Measured from the William Davidson Talmud on Sefaria. Themes and stroke types are counted by keyword, so treat them as close, not exact.</p>`;
+  $('key').innerHTML=h;
+  $('closeKey').onclick=()=>toggleKey(false);
+}
+function toggleKey(on){const k=$('key');on=on??!k.classList.contains('open');k.classList.toggle('open',on);$('keyBtn').setAttribute('aria-expanded',on)}
+
+/* ---------- moving between pages ---------- */
+function select(i,fromHash){
+  i=Math.max(0,Math.min(T.dafs.length-1,i));if(D&&i===cur&&!fromHash)return;
+  cur=i;D=T.dafs[i];hot=-1;born=performance.now();
+  const ch=T.chapters[D.chap];
+  $('heTitle').textContent=`${T.he} ${heNum(D.d)}`;
+  $('enTitle').textContent=`${T.name} ${D.d} · chapter ${D.chap+1}, ${ch[2]}`;
+  $('feel').textContent=feelLine(D);
+  $('probe').textContent='Point at any stroke to see which passage it is.';
+  $('nextL').textContent=i<T.dafs.length-1?heNum(T.dafs[i+1].d):'';$('prevL').textContent=i?heNum(T.dafs[i-1].d):'';
+  $('next').disabled=i===T.dafs.length-1;$('prev').disabled=i===0;
+  [...$('ribbon').children].forEach((b,j)=>b.classList.toggle('on',j===i));
+  renderKey();layout();setChord();
+  if(!fromHash){try{history.replaceState(null,'','#daf-'+D.d)}catch(e){location.hash='daf-'+D.d}}
+  if(still)requestAnimationFrame(frame);
+}
+function buildRibbon(){
+  const maxW=Math.max(...T.dafs.map(d=>d.w)),starts=new Set(T.chapters.map(c=>parseInt(c[0])));
+  $('ribbon').innerHTML=T.dafs.map((d,i)=>{
+    let acc=0;const tot=d.pal.reduce((a,p)=>a+p[1],0)||1;
+    const stops=d.pal.map(p=>{const a=acc;acc+=p[1]/tot*100;return`${MOTIF[p[0]].c} ${a.toFixed(1)}% ${acc.toFixed(1)}%`}).join(',');
+    return`<button data-i="${i}" class="${i&&starts.has(d.d)?'ch':''}" aria-label="${T.name} ${d.d}: ${d.pal.slice(0,2).map(p=>MOTIF[p[0]].en).join(', ')}"><i style="height:${Math.round(28+72*d.w/maxW)}%;background:linear-gradient(180deg,${stops})"></i></button>`}).join('');
+  $('rl1').textContent=heNum(T.dafs[0].d);$('rl3').textContent=heNum(T.dafs[T.dafs.length-1].d);
+  const rb=$('ribbon');let down=false;
+  const pick=e=>{const el=document.elementFromPoint(e.clientX,rb.getBoundingClientRect().top+20);const b=el&&el.closest('#ribbon button');if(b)select(+b.dataset.i)};
+  rb.addEventListener('pointerdown',e=>{down=true;rb.setPointerCapture(e.pointerId);pick(e)});
+  rb.addEventListener('pointermove',e=>{if(down)pick(e)});
+  rb.addEventListener('pointerup',()=>down=false);rb.addEventListener('pointercancel',()=>down=false);
+  rb.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const b=e.target.closest('button');if(b)select(+b.dataset.i)}});
+}
+function probe(e){
+  let best=-1,bd=900;geo.forEach((parts,i)=>parts.forEach(g=>{for(let k=0;k<g.n;k++){const dx=g.x[k]-e.clientX,dy=g.y[k]-e.clientY,q=dx*dx+dy*dy;if(q<bd){bd=q;best=i}}}));
+  hot=best;const b=P[best];
+  if(b){const nv=b.v.length;$('probe').textContent=`${D.d}${b.side} · ${KIND[b.k].en}${b.m?' about '+MOTIF[b.m].en:''} · ${b.w} words${nv?` · ${nv} verse${nv>1?'s':''}`:''}`}
+  if(still)requestAnimationFrame(frame);
+}
+let sx=null;
+stage.addEventListener('pointermove',probe);
+stage.addEventListener('pointerdown',e=>{sx=e.clientX;probe(e)});
+stage.addEventListener('pointerup',e=>{if(sx!==null){const dx=e.clientX-sx;if(dx>60)select(cur+1);else if(dx<-60)select(cur-1)}sx=null});
+stage.addEventListener('pointerleave',()=>{hot=-1});
+$('next').onclick=()=>select(cur+1);$('prev').onclick=()=>select(cur-1);
+$('keyBtn').onclick=()=>toggleKey();
+addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('#ribbon'))return;if(e.key==='ArrowLeft')select(cur+1);if(e.key==='ArrowRight')select(cur-1);if(e.key==='Escape')toggleKey(false)});
+addEventListener('resize',()=>{layout();if(still)requestAnimationFrame(frame)});
+addEventListener('hashchange',()=>fromHash());
+function fromHash(){const m=/^#daf-(\d+)$/.exec(location.hash);const i=m?T.dafs.findIndex(d=>d.d===+m[1]):-1;select(i<0?0:i,true)}
+
+/* ---------- sound: each theme is one fixed note, so a page is a chord ---------- */
+let ac=null,out=null,voices=[];
+const SCALE=[0,2,3,5,7,9,10];
+function setChord(){
+  if(!ac||!D)return;const now=ac.currentTime;
+  voices.forEach(v=>{v.g.gain.cancelScheduledValues(now);v.g.gain.setTargetAtTime(0,now,.5);v.o.forEach(o=>o.stop(now+3))});voices=[];
+  D.pal.forEach(p=>{
+    const i=MKEYS.indexOf(p[0]),semi=SCALE[i%7]+12*Math.floor(i/7),f=73.42*Math.pow(2,semi/12);
+    const g=ac.createGain();g.gain.value=0;g.gain.setTargetAtTime(.2*p[1]+.02,now,.9);g.connect(out);
+    const o1=ac.createOscillator();o1.type='sine';o1.frequency.value=f;o1.connect(g);
+    const g2=ac.createGain();g2.gain.value=.18;g2.connect(g);const o2=ac.createOscillator();o2.type='triangle';o2.frequency.value=f*2.003;o2.connect(g2);
+    const lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=.08+D.q*.12+i*.01;lg.gain.value=.05*p[1]+.01;lfo.connect(lg);lg.connect(g.gain);
+    [o1,o2,lfo].forEach(o=>o.start());voices.push({g,o:[o1,o2,lfo]});
+  });
+}
+$('sound').onclick=async()=>{
+  const b=$('sound');
+  if(b.getAttribute('aria-pressed')==='true'){b.setAttribute('aria-pressed','false');if(ac)ac.suspend();return}
+  try{
+    if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1100;out=ac.createGain();out.gain.value=.7;out.connect(lp);lp.connect(ac.destination)}
+    await ac.resume();b.setAttribute('aria-pressed','true');setChord();
+  }catch(e){b.textContent='Sound unavailable here';b.disabled=true}
+};
+
+/* ---------- start ---------- */
+fetch('data/berakhot.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(t=>{
+  T=t;
+  // In a run of pages on one topic, the shape comes from what sets each page apart from the two before it.
+  T.dafs.forEach((d,i)=>{const keys=d.pal.map(p=>p[0]),p1=i>0?T.dafs[i-1].form:null,p2=i>1?T.dafs[i-2].form:null;
+    d.form=keys.find(k=>k!==p1&&k!==p2)||keys.find(k=>k!==p1)||keys[0];d.echo=d.form!==keys[0]?keys[0]:(keys[1]||keys[0])});
+  buildRibbon();fromHash();
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{layout()});
+}).catch(()=>{$('feel').textContent='The tractate data did not load. Reload the page to try again.'});
+requestAnimationFrame(frame);
+</script>
+
+</body>
+</html>

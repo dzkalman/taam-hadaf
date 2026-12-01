@@ -1,5 +1,7 @@
 # Ta'am HaDaf
 
+**Live: https://dzkalman.github.io/taam-hadaf/**
+
 A feel for every page of the Babylonian Talmud, drawn from what is measurably on the page.
 Proof of concept: tractate Berakhot (63 pages).
 
@@ -24,5 +26,8 @@ Themes and stroke types are keyword counts, so they are close rather than exact.
   page range and chapter starts to `TRACTATES`.
 - `index.html` is the app. It loads `data/berakhot.json`, so serve the folder over HTTP
   (`python3 -m http.server`) rather than opening the file directly.
+
+- `make_site.py` writes `docs/`, the standalone copy GitHub Pages serves. Run it after changing
+  `index.html` or the data, then commit.
 
 Text data comes from the William Davidson Talmud on [Sefaria](https://www.sefaria.org).
